@@ -1,5 +1,4 @@
 #!/bin/bash
-[ ! -e " KernelSU-Next/kernel/setup.sh" ] && git submodule init && git submodule update
 [ ! -d "toolchain" ] && echo  "installing toolchain..." && bash init_clang.sh
 
 SECONDS=0
@@ -17,18 +16,6 @@ export ARCH=arm64
 if [ -z "$DEVICE" ]; then
 export DEVICE=g84_fts
 fi
-
-if [[ -z "$KSU" || "$KSU" = "0" ]]; then
-KSU=0
-export KSUSTAT=
-elif [ "$KSU" = "1" ]; then
-CONFIG_KSU=ksu.config
-export KSUSTAT=_KSU
-else
-echo "Error: Set KSU to 0 or 1 to build"
-exit 1
-fi
-export KSU
 
 if [[ -z "$1" || "$1" = "-c" ]]; then
 echo "Clean Build"
@@ -61,14 +48,14 @@ LLVM=1
 LLVM_IAS=1
 '
 
-make ${ARGS} O=out ${DEVICE}_defconfig moto.config $CONFIG_KSU
-make ${ARGS} O=out -j$(nproc)
+make ${ARGS} O=out ${DEVICE}_defconfig
+make ${ARGS} O=out -j$(nproc --all)
 
 [ ! -e "out/arch/arm64/boot/Image" ] && \
 echo "  ERROR : image binary not found in any of the specified locations , fix compile!" && \
 exit 1
 
-make O=out ${ARGS} -j$(nproc) INSTALL_MOD_PATH=modules INSTALL_MOD_STRIP=1 modules_install
+make O=out ${ARGS} -j$(nproc --all) INSTALL_MOD_PATH=modules INSTALL_MOD_STRIP=1 modules_install
 
 #Clean Up
 rm -rf ${modpath}/*
